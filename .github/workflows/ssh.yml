@@ -8,4 +8,25 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 360
     steps:
-      - uses: mxschmitt/action-tmate@v3
+      - uses: actions/checkout@v4
+      - name: Install tmate
+        run: brew install tmate
+      - name: Start tmate and save address
+        run: |
+          tmate -S /tmp/tmate.sock new-session -d
+          tmate -S /tmp/tmate.sock wait tmate-ready
+          tmate -S /tmp/tmate.sock display -p '#{tmate_ssh}' > /tmp/tmate_addr.txt
+          echo "SSH_ADDR=$(cat /tmp/tmate_addr.txt)" >> $GITHUB_ENV
+          echo "=== TUNNEL READY ==="
+          cat /tmp/tmate_addr.txt
+      - name: Upload SSH address as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ssh-addr
+          path: /tmp/tmate_addr.txt
+      - name: Keep session alive
+        run: |
+          while true; do
+            sleep 60
+            echo "Still alive: $(date)"
+          done
