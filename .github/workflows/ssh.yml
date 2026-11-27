@@ -1,0 +1,20 @@
+name: macOS SSH session
+
+on:
+  workflow_dispatch:
+    inputs:
+      authorized_keys:
+        description: 'SSH public keys (newline separated)'
+        required: false
+        default: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMFsR2T0dmLJb/zhWKEg/gDBmKz3SKCTOR7PUGkQySdn ceylon1cy@icloud.com'
+
+jobs:
+  session:
+    runs-on: macos-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start SSH server via Cloudflare
+        uses: valeriangalliat/action-sshd-cloudflared@v4
+        env:
+          AUTHORIZED_KEYS: ${{ inputs.authorized_keys }}
