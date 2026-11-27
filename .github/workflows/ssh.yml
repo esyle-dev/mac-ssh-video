@@ -9,7 +9,16 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
-      - name: Start tmate SSH session
-        uses: mxschmitt/action-tmate@v3
-        with:
-          limit-access: false
+      - name: Install tmate and start session
+        run: |
+          brew install tmate
+          tmate -S /tmp/tmate.sock new-session -d
+          tmate -S /tmp/tmate.sock wait tmate-ready
+          echo "SSH_CONNECTION=$(tmate -S /tmp/tmate.sock display -p '#{tmate_ssh}')" >> $GITHUB_ENV
+          echo "SSH Connection: $SSH_CONNECTION"
+      - name: Keep session alive
+        run: |
+          while true; do
+            sleep 60
+            echo "Still alive: $(date)"
+          done
