@@ -9,21 +9,34 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
-      - name: Install tmate
-        run: brew install tmate
-      - name: Start tmate and save address
+      - name: Start sshd and create reverse tunnel
         run: |
-          tmate -S /tmp/tmate.sock new-session -d
-          tmate -S /tmp/tmate.sock wait tmate-ready
-          tmate -S /tmp/tmate.sock display -p '#{tmate_ssh}' > /tmp/tmate_addr.txt
-          echo "SSH_ADDR=$(cat /tmp/tmate_addr.txt)" >> $GITHUB_ENV
+          # Start sshd on port 2222
+          sudo /usr/sbin/sshd -p 2222 -o PasswordAuthentication=no -o PubkeyAuthentication=yes -o AllowUsers=runner
+          
+          # Add my public key
+          mkdir -p ~/.ssh
+          echo "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMFsR2T0dmLJb/zhWKEg/gDBmKz3SKCTOR7PUGkQySdn ceylon1cy@icloud.com" >> ~/.ssh/authorized_keys
+          chmod 700 ~/.ssh
+          chmod 600 ~/.ssh/authorized_keys
+          
+          # Create reverse SSH tunnel via serveo.net
+          ssh -o StrictHostKeyChecking=no -R 22222:localhost:2222 serveo.net -N -f -o ServerAliveInterval=60 -o ConnectTimeout=30
+          
+          # Wait for tunnel
+          sleep 15
+          
+          # Write connection info
           echo "=== TUNNEL READY ==="
-          cat /tmp/tmate_addr.txt
+          echo "Connect: ssh -p 22222 runner@ssh.serveo.net"
+          echo "ssh -p 22222 runner@ssh.serveo.net" > /tmp/ssh_info.txt
+          cat /tmp/ssh_info.txt
+          
       - name: Upload SSH address as artifact
         uses: actions/upload-artifact@v4
         with:
           name: ssh-addr
-          path: /tmp/tmate_addr.txt
+          path: /tmp/ssh_info.txt
       - name: Keep session alive
         run: |
           while true; do
