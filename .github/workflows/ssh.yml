@@ -11,11 +11,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install tmate and start session
         run: |
-          brew install tmate
+          set -e
+          brew install tmate 2>&1 | tail -5
           tmate -S /tmp/tmate.sock new-session -d
           tmate -S /tmp/tmate.sock wait tmate-ready
-          echo "SSH_CONNECTION=$(tmate -S /tmp/tmate.sock display -p '#{tmate_ssh}')" >> $GITHUB_ENV
-          echo "SSH Connection: $SSH_CONNECTION"
+          SSH_ADDR=$(tmate -S /tmp/tmate.sock display -p '#{tmate_ssh}')
+          echo "SSH_ADDRESS=$SSH_ADDR" >> $GITHUB_ENV
+          echo "=== SSH CONNECTION: $SSH_ADDR ==="
       - name: Keep session alive
         run: |
           while true; do
