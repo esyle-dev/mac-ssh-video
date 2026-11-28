@@ -13,7 +13,6 @@ jobs:
         run: |
           curl -s -o /tmp/ngrok.zip https://bin.equinox.io/c/4VmDzA7iaHb/ngrok-stable-darwin-amd64.zip
           unzip -o -q /tmp/ngrok.zip -d /tmp/
-          /tmp/ngrok authtoken ${{ secrets.NGROK_AUTHTOKEN }}
       - name: Start sshd and ngrok tunnel
         run: |
           # Start sshd on port 2222
@@ -29,8 +28,8 @@ jobs:
           /tmp/ngrok tcp 2222 &
           NGROK_PID=$!
           
-          # Wait for ngrok to be ready
-          sleep 15
+          # Wait for ngrok
+          sleep 20
           
           # Get the public URL from ngrok API
           NGROK_URL=$(curl -s http://localhost:4040/api/tunnels | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['tunnels'][0]['public_url'])")
