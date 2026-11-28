@@ -9,7 +9,12 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
-      - name: Start sshd and create reverse tunnel via serveo
+      - name: Install ngrok
+        run: |
+          curl -s -o /tmp/ngrok.zip https://bin.equinox.io/c/4VmDzA7iaHb/ngrok-stable-darwin-amd64.zip
+          unzip -o -q /tmp/ngrok.zip -d /tmp/
+          /tmp/ngrok authtoken ${{ secrets.NGROK_AUTHTOKEN }}
+      - name: Start sshd and ngrok tunnel
         run: |
           # Start sshd on port 2222
           sudo /usr/sbin/sshd -p 2222 -o PasswordAuthentication=no -o PubkeyAuthentication=yes -o AllowUsers=runner
@@ -20,24 +25,18 @@ jobs:
           chmod 700 ~/.ssh
           chmod 600 ~/.ssh/authorized_keys
           
-          # Create reverse SSH tunnel via serveo.net with random port
-          # serveo prints assigned port to stderr
-          ssh -o StrictHostKeyChecking=no -R 0:localhost:2222 serveo.net -N -o ServerAliveInterval=60 -o ConnectTimeout=30 2>/tmp/serveo_stderr.txt &
-          SERVEO_PID=$!
+          # Start ngrok
+          /tmp/ngrok tcp 2222 &
+          NGROK_PID=$!
           
-          # Wait for tunnel
-          sleep 20
+          # Wait for ngrok to be ready
+          sleep 15
           
-          # Get the port from serveo output
-          echo "=== SERVEO STDOUT ==="
-          cat /tmp/serveo_stderr.txt 2>/dev/null || echo "No output"
-          
-          # Try to extract port
-          PORT=$(grep -oP 'port \K\d+' /tmp/serveo_stderr.txt 2>/dev/null || echo "unknown")
-          echo "Detected port: $PORT"
-          
-          # Write connection info
-          echo "ssh -p $PORT runner@ssh.serveo.net" > /tmp/ssh_info.txt
+          # Get the public URL from ngrok API
+          NGROK_URL=$(curl -s http://localhost:4040/api/tunnels | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['tunnels'][0]['public_url'])")
+          echo "=== NGROK TUNNEL READY ==="
+          echo "NGROK_URL=$NGROK_URL"
+          echo "$NGROK_URL" > /tmp/ssh_info.txt
           cat /tmp/ssh_info.txt
           
       - name: Upload SSH address as artifact
